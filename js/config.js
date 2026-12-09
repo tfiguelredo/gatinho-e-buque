@@ -15,7 +15,9 @@ export const CONFIG = {
   //   'colorido'           4 rosas brancas + tulipas rosa e pêssego +
   //                        margaridas lilás e amarela + flor azul grande +
   //                        anel de flores menores (rosinhas, flores azuis,
-  //                        cosmos) + miosótis + lavandas, eucalipto e
+  //                        cosmos) + girassóis e rosinha amarela +
+  //                        rosinhas, cosmos e tulipa rosas +
+  //                        miosótis + lavandas, eucalipto e
   //                        ramos verdes
   //   'rosas'              10 rosas brancas
   //   'rosas-margaridas'   7 rosas + 3 margaridas brancas de miolo dourado

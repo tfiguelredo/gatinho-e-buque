@@ -99,6 +99,7 @@ const PEACH = ['#5e2a14', '#88401e', '#b35a2b', '#dc7a40', '#f49a63', '#fcba8e',
 const BROWN = ['#24170b', '#3a2512', '#50351b', '#684625', '#80582f'];
 const SKY = ['#1d2f52', '#284277', '#35589d', '#4a72c0', '#6a91dc', '#93b2ee', '#c0d3f8'];
 const COBALT = ['#121c4a', '#1a2a6e', '#233a94', '#2f4db8', '#4566d6', '#6a88ea', '#9cb2f6'];
+const BLUSH = ['#5a2a3c', '#7d3b53', '#a2506d', '#c46b88', '#de8ea6', '#efb4c6', '#fad6e1'];
 const LAVENDER = ['#2e2148', '#46336b', '#5f4790', '#7b5fb2', '#9a7fcf', '#b9a2e4', '#d6c7f3'];
 const FERN = ['#173a1c', '#1f4d25', '#28612f', '#33763a', '#408b46', '#52a056', '#6cb76c', '#8fcd8c'];
 const SAGE = ['#22322f', '#30443f', '#3f5852', '#516e66', '#66857c', '#7f9e94', '#9cb8ae'];
@@ -223,6 +224,40 @@ function buildScene() {
         seed: rnd.uniform(0, 6.28),
         idx: N + k,
         born: B.extras + k * 0.14,
+      });
+    });
+
+    // 3 flores amarelas a meia altura: 2 girassóis pequenos e 1 rosinha
+    // + 4 flores rosas: 2 rosinhas, 1 cosmos e 1 tulipa rosa-clara
+    const yellows = [
+      { kind: 'daisy', pal: BUTTER, cpal: BROWN, R: 0.095, petals: 14, az: 1.2, el: 38 },
+      { kind: 'rose', pal: BUTTER, R: 0.09, az: 3.3, el: 34 },
+      { kind: 'daisy', pal: BUTTER, cpal: BROWN, R: 0.09, petals: 14, az: 5.2, el: 40 },
+      { kind: 'rose', pal: PINK, R: 0.095, az: 0.25, el: 50 },
+      { kind: 'daisy', pal: BLUSH, cpal: GOLD, R: 0.09, petals: 10, az: 2.25, el: 46 },
+      { kind: 'rose', pal: BLUSH, R: 0.095, az: 4.25, el: 52 },
+      { kind: 'tulip', pal: BLUSH, R: 0.1, az: 6.0, el: 30 },
+    ];
+    yellows.forEach((f, k) => {
+      const el = (f.el * Math.PI) / 180;
+      const d = [Math.cos(el) * Math.cos(f.az), Math.sin(el), Math.cos(el) * Math.sin(f.az)];
+      const pos = add(C, d, 0.66);
+      const base = add(pos, d, -0.03);
+      for (let j = 0; j < 90; j++) {
+        const t = j / 89;
+        P(base[0] + (neck[0] - base[0]) * t, base[1] + (neck[1] - base[1]) * t, base[2] + (neck[2] - base[2]) * t,
+          d[0], 0.0, d[2], GREENS, -0.15, true, B.stems + 0.6 + (1 - t) * 0.8 + k * 0.05);
+      }
+      flowers.push({
+        kind: f.kind,
+        pal: f.pal,
+        cpal: f.cpal || GOLD,
+        petals: f.petals,
+        pos,
+        R: f.R,
+        seed: rnd.uniform(0, 6.28),
+        idx: 30 + k,
+        born: B.extras + 0.5 + k * 0.2,
       });
     });
 
@@ -505,15 +540,34 @@ const ROSE_TONE = { ':': 0.12, '-': 0.25, '=': 0.38, '+': 0.52, '*': 0.66, '#': 
 const ROSE_W = Math.max(...ROSE_ART.map((r) => r.length));
 const ROSE_H = ROSE_ART.length;
 // pré-calcula: null = fora da flor, -1 = vão, número = brilho
-const ROSE_MAP = ROSE_ART.map((line) => {
-  const first = line.search(/\S/);
-  const last = line.length - 1 - [...line].reverse().join('').search(/\S/);
-  return Array.from({ length: ROSE_W }, (_, i) => {
-    if (i < first || i > last) return null;
-    const ch = line[i];
-    return ch in ROSE_TONE ? ROSE_TONE[ch] : -1;
+const ROSE_MAP = (() => {
+  const m = ROSE_ART.map((line) => {
+    const first = line.search(/\S/);
+    const last = line.length - 1 - [...line].reverse().join('').search(/\S/);
+    return Array.from({ length: ROSE_W }, (_, i) => {
+      if (i < first || i > last) return null;
+      const ch = line[i];
+      return ch in ROSE_TONE ? ROSE_TONE[ch] : -1;
+    });
   });
-});
+  // vãos que encostam no lado de fora (contorno pontilhado, reentrâncias
+  // da borda) ficam transparentes; só os vãos de dentro da flor continuam
+  // escondendo o que está atrás. Sem isso aparecia um anel preto em volta.
+  const out = (r, c) => r < 0 || r >= ROSE_H || c < 0 || c >= ROSE_W || m[r][c] === null;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (let r = 0; r < ROSE_H; r++) {
+      for (let c = 0; c < ROSE_W; c++) {
+        if (m[r][c] === -1 && (out(r - 1, c) || out(r + 1, c) || out(r, c - 1) || out(r, c + 1))) {
+          m[r][c] = null;
+          changed = true;
+        }
+      }
+    }
+  }
+  return m;
+})();
 
 // Amostra o molde em (dx, dy) ∈ [-1, 1]; devolve brilho, vão ou null (fora).
 function roseShade(dx, dy, rot, mirror) {
@@ -539,7 +593,9 @@ function daisyShade(dx, dy, rot, n = 13) {
   if (s < 0.3) return { b: 0.55 - 0.35 * dx - 0.35 * dy, center: true };
   const ph = Math.atan2(dy, dx);
   const reach = 0.32 + 0.68 * Math.pow(Math.abs(Math.cos((n * (ph + rot)) / 2)), 0.7);
-  if (s > reach) return s < 0.97 ? { b: 0, gap: true } : null;
+  // entre as pétalas: só esconde o que está atrás perto do miolo; mais
+  // para fora fica transparente (antes isso formava um disco preto)
+  if (s > reach) return s < Math.min(reach + 0.12, 0.55) ? { b: 0, gap: true } : null;
   const edge = s > reach - 0.14 ? -0.22 : 0;
   return { b: 0.66 - 0.22 * dx - 0.28 * dy + 0.12 * s + edge };
 }
