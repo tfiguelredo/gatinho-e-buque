@@ -98,6 +98,7 @@ const BUTTER = ['#5a460c', '#836812', '#ad8c1a', '#d6b126', '#f0cc3e', '#fadf6e'
 const PEACH = ['#5e2a14', '#88401e', '#b35a2b', '#dc7a40', '#f49a63', '#fcba8e', '#ffd8bd'];
 const BROWN = ['#24170b', '#3a2512', '#50351b', '#684625', '#80582f'];
 const SKY = ['#1d2f52', '#284277', '#35589d', '#4a72c0', '#6a91dc', '#93b2ee', '#c0d3f8'];
+const COBALT = ['#121c4a', '#1a2a6e', '#233a94', '#2f4db8', '#4566d6', '#6a88ea', '#9cb2f6'];
 const LAVENDER = ['#2e2148', '#46336b', '#5f4790', '#7b5fb2', '#9a7fcf', '#b9a2e4', '#d6c7f3'];
 const FERN = ['#173a1c', '#1f4d25', '#28612f', '#33763a', '#408b46', '#52a056', '#6cb76c', '#8fcd8c'];
 const SAGE = ['#22322f', '#30443f', '#3f5852', '#516e66', '#66857c', '#7f9e94', '#9cb8ae'];
@@ -118,6 +119,7 @@ function flowerKind(v, idx) {
     const mix = {
       2: { kind: 'daisy', pal: LILAC, cpal: GOLD },
       3: { kind: 'tulip', pal: PINK },
+      5: { kind: 'daisy', pal: SKY, cpal: CREAM, petals: 12 }, // flor azul grande
       6: { kind: 'daisy', pal: BUTTER, cpal: BROWN },
       8: { kind: 'tulip', pal: PINK },
       9: { kind: 'tulip', pal: PEACH },
@@ -176,6 +178,7 @@ function buildScene() {
       kind,
       pal: look.pal,
       cpal: look.cpal || GOLD,
+      petals: look.petals,
       pos,
       R,
       seed,
@@ -190,15 +193,18 @@ function buildScene() {
     // 6 flores pequenas num anel mais baixo, nos vãos entre as grandes
     const small = [
       { kind: 'rose', pal: PINK, R: 0.095 }, // rosinha cor-de-rosa
-      { kind: 'daisy', pal: SKY, cpal: CREAM, R: 0.085, petals: 8 }, // flor azul
+      { kind: 'daisy', pal: SKY, cpal: CREAM, R: 0.085, petals: 8 }, // flor azul-clara
+      { kind: 'daisy', pal: COBALT, cpal: CREAM, R: 0.08, petals: 9 }, // flor azul-royal
       { kind: 'rose', pal: PEACH, R: 0.095 }, // rosinha pêssego
       { kind: 'daisy', pal: SKY, cpal: CREAM, R: 0.08, petals: 8 },
+      { kind: 'daisy', pal: COBALT, cpal: CREAM, R: 0.08, petals: 9 },
       { kind: 'rose', pal: CREAM, R: 0.09 }, // rosinha creme
       { kind: 'daisy', pal: PINK, cpal: GOLD, R: 0.085, petals: 10 }, // cosmos rosa
+      { kind: 'daisy', pal: SKY, cpal: CREAM, R: 0.08, petals: 8 },
     ];
     small.forEach((f, k) => {
       const az = ((k + 0.5) / small.length) * 2 * Math.PI + 0.35;
-      const el = ((20 + 8 * (k % 2)) * Math.PI) / 180;
+      const el = ((18 + 10 * (k % 2)) * Math.PI) / 180;
       const d = [Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)];
       const pos = add(C, d, 0.62 * rnd.uniform(0.95, 1.03));
       const base = add(pos, d, -0.03);
@@ -216,9 +222,32 @@ function buildScene() {
         R: f.R,
         seed: rnd.uniform(0, 6.28),
         idx: N + k,
-        born: B.extras + k * 0.2,
+        born: B.extras + k * 0.14,
       });
     });
+
+    // 7 cachinhos de miosótis (florzinhas azuis bem pequenas) espiando
+    // entre as flores grandes
+    for (let k = 0; k < 7; k++) {
+      const az = (k / 7) * 2 * Math.PI + 0.2;
+      const el = ((48 + 10 * (k % 3)) * Math.PI) / 180;
+      for (let m = 0; m < 3; m++) {
+        const a2 = az + (m - 1) * 0.11;
+        const e2 = el + (m === 1 ? 0.08 : -0.03);
+        const d = [Math.cos(e2) * Math.cos(a2), Math.sin(e2), Math.cos(e2) * Math.sin(a2)];
+        flowers.push({
+          kind: 'daisy',
+          pal: m === 1 ? COBALT : SKY,
+          cpal: BUTTER,
+          petals: 5,
+          pos: add(C, d, 0.69),
+          R: 0.052,
+          seed: rnd.uniform(0, 6.28),
+          idx: 40 + k * 3 + m,
+          born: B.extras + 0.9 + k * 0.1 + m * 0.05,
+        });
+      }
+    }
 
     // 5 ramos de lavanda despontando entre as flores
     for (let k = 0; k < 5; k++) {
