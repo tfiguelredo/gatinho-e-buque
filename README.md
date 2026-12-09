@@ -3,7 +3,7 @@
 Uma pequena experiência de arte em código, em tela preta, estilo terminal:
 
 1. Um gatinho **tigrado** desenhado com caracteres entra andando com uma rosa na boca, senta, deixa a rosa à sua frente e um coraçãozinho aparece sobre a cabeça.
-2. O desenho se desfaz em bits e, no lugar, um **buquê** vai sendo construído com **0 e 1**: cabo, papel, laço, hastes, folhas e, por fim, as flores desabrochando (rosas brancas com tulipas rosa e pêssego e margaridas lilás e amarela), girando devagar.
+2. O desenho se desfaz em bits e, no lugar, um **buquê** vai sendo construído com **0 e 1**: cabo, papel, laço, hastes, folhas e, por fim, as flores desabrochando (rosas brancas, tulipas rosa e pêssego, margaridas lilás e amarela, rosinhas, florzinhas azuis, cosmos, lavandas e ramos de eucalipto), girando devagar.
 
 Sem frameworks, sem build: HTML + JavaScript puro desenhando num `<canvas>`.
 
@@ -41,7 +41,7 @@ css/style.css       fundo preto, tela cheia
 js/main.js          sequência: gato → transição em bits → buquê
 js/grid.js          "terminal" em canvas (grade de caracteres + z-buffer)
 js/cat.js           o gatinho tigrado e a rosa
-js/bouquet.js       o buquê 3D em binário (rosas, tulipas, margaridas)
+js/bouquet.js       o buquê 3D em binário (rosas, tulipas, margaridas, lavanda, eucalipto…)
 js/config.js        textos e ajustes
 ```
 

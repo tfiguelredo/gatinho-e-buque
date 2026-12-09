@@ -53,6 +53,10 @@ const B = {
   roses: 3.35, // rosas desabrocham uma a uma
   roseStep: 0.2,
   bloom: 1.25,
+  greens: 2.7, // (buquê colorido) ramos verdes de preenchimento
+  eucalyptus: 2.9, // (buquê colorido) ramos de eucalipto
+  lavender: 3.2, // (buquê colorido) lavandas
+  extras: 4.3, // (buquê colorido) flores pequenas do anel de baixo
   babies: 5.4,
   sparkles: 5.8,
   hearts: 6.1,
@@ -93,6 +97,11 @@ const LILAC = ['#35265a', '#4f3a84', '#6b52ad', '#8a6fd0', '#a991e6', '#c6b4f3',
 const BUTTER = ['#5a460c', '#836812', '#ad8c1a', '#d6b126', '#f0cc3e', '#fadf6e', '#fff0a6'];
 const PEACH = ['#5e2a14', '#88401e', '#b35a2b', '#dc7a40', '#f49a63', '#fcba8e', '#ffd8bd'];
 const BROWN = ['#24170b', '#3a2512', '#50351b', '#684625', '#80582f'];
+const SKY = ['#1d2f52', '#284277', '#35589d', '#4a72c0', '#6a91dc', '#93b2ee', '#c0d3f8'];
+const LAVENDER = ['#2e2148', '#46336b', '#5f4790', '#7b5fb2', '#9a7fcf', '#b9a2e4', '#d6c7f3'];
+const FERN = ['#173a1c', '#1f4d25', '#28612f', '#33763a', '#408b46', '#52a056', '#6cb76c', '#8fcd8c'];
+const SAGE = ['#22322f', '#30443f', '#3f5852', '#516e66', '#66857c', '#7f9e94', '#9cb8ae'];
+const CREAM = ['#4a4334', '#6b6249', '#8c8261', '#ada27b', '#cbc197', '#e2dab5', '#f4efd6'];
 function variant() {
   const q = new URLSearchParams(location.search).get('buque');
   return VARIANTS.includes(q) ? q : VARIANTS.includes(CONFIG.bouquet) ? CONFIG.bouquet : 'rosas';
@@ -174,6 +183,139 @@ function buildScene() {
       born: B.roses + idx * B.roseStep,
     });
   });
+
+  // ---- buquê colorido: um segundo anel de flores menores, lavandas e
+  // ramos de eucalipto, para deixar o arranjo mais cheio e variado
+  if (v === 'colorido') {
+    // 6 flores pequenas num anel mais baixo, nos vãos entre as grandes
+    const small = [
+      { kind: 'rose', pal: PINK, R: 0.095 }, // rosinha cor-de-rosa
+      { kind: 'daisy', pal: SKY, cpal: CREAM, R: 0.085, petals: 8 }, // flor azul
+      { kind: 'rose', pal: PEACH, R: 0.095 }, // rosinha pêssego
+      { kind: 'daisy', pal: SKY, cpal: CREAM, R: 0.08, petals: 8 },
+      { kind: 'rose', pal: CREAM, R: 0.09 }, // rosinha creme
+      { kind: 'daisy', pal: PINK, cpal: GOLD, R: 0.085, petals: 10 }, // cosmos rosa
+    ];
+    small.forEach((f, k) => {
+      const az = ((k + 0.5) / small.length) * 2 * Math.PI + 0.35;
+      const el = ((20 + 8 * (k % 2)) * Math.PI) / 180;
+      const d = [Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)];
+      const pos = add(C, d, 0.62 * rnd.uniform(0.95, 1.03));
+      const base = add(pos, d, -0.03);
+      for (let j = 0; j < 90; j++) {
+        const t = j / 89;
+        P(base[0] + (neck[0] - base[0]) * t, base[1] + (neck[1] - base[1]) * t, base[2] + (neck[2] - base[2]) * t,
+          d[0], 0.0, d[2], GREENS, -0.15, true, B.stems + 0.4 + (1 - t) * 0.8 + k * 0.05);
+      }
+      flowers.push({
+        kind: f.kind,
+        pal: f.pal,
+        cpal: f.cpal || GOLD,
+        petals: f.petals,
+        pos,
+        R: f.R,
+        seed: rnd.uniform(0, 6.28),
+        idx: N + k,
+        born: B.extras + k * 0.2,
+      });
+    });
+
+    // 5 ramos de lavanda despontando entre as flores
+    for (let k = 0; k < 5; k++) {
+      const az = (k / 5) * 2 * Math.PI + 0.9;
+      const tip = [0.5 * Math.cos(az), 0.93 + 0.04 * (k % 2), 0.5 * Math.sin(az)];
+      const side = norm([-Math.sin(az), 0, Math.cos(az)]);
+      const steps = 110;
+      for (let j = 0; j < steps; j++) {
+        const t = j / (steps - 1); // 0 = laço, 1 = ponta
+        const p = [
+          neck[0] + (tip[0] - neck[0]) * t,
+          neck[1] + (tip[1] - neck[1]) * t,
+          neck[2] + (tip[2] - neck[2]) * t,
+        ];
+        const born = B.lavender + t * 0.9 + k * 0.08;
+        if (t < 0.74) {
+          P(p[0], p[1], p[2], Math.cos(az), 0, Math.sin(az), GREENS, -0.1, true, born);
+        } else {
+          // espiga: botõezinhos em gomos, mais cheia na base e fina na ponta
+          const u = (t - 0.74) / 0.26;
+          const w = (0.034 * (1 - 0.7 * u)) * (0.75 + 0.25 * Math.abs(Math.sin(j * 1.3)));
+          for (const o of [-1, -0.5, 0, 0.5, 1]) {
+            P(p[0] + side[0] * o * w, p[1], p[2] + side[2] * o * w, Math.cos(az), 0.3, Math.sin(az),
+              LAVENDER, 0.12 * Math.sin(j * 1.3) - 0.08 * Math.abs(o), true, born);
+          }
+        }
+      }
+    }
+
+    // 12 ramos verdes (tipo samambaia/ruscus) preenchendo os vãos entre as
+    // flores: haste fininha com folhinhas alongadas dos dois lados
+    for (let k = 0; k < 12; k++) {
+      const az = (k / 12) * 2 * Math.PI + 0.55 + 0.15 * Math.sin(k * 2.3);
+      const el = ((26 + 34 * ((k * 5) % 12) / 11) * Math.PI) / 180;
+      const d = [Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)];
+      const tip = add(C, d, 0.74);
+      const side = norm([-Math.sin(az), 0, Math.cos(az)]);
+      const up = norm([-Math.sin(el) * Math.cos(az), Math.cos(el), -Math.sin(el) * Math.sin(az)]);
+      const steps = 120;
+      for (let j = 0; j < steps; j++) {
+        const t = j / (steps - 1); // 0 = laço, 1 = ponta
+        const p = [
+          neck[0] + (tip[0] - neck[0]) * t,
+          neck[1] + (tip[1] - neck[1]) * t,
+          neck[2] + (tip[2] - neck[2]) * t,
+        ];
+        const born = B.greens + t * 0.7 + k * 0.05;
+        P(p[0], p[1], p[2], d[0], d[1], d[2], FERN, -0.2, true, born);
+        // folhinhas a partir de 45% do ramo, menores perto da ponta
+        if (t > 0.45 && j % 6 === 0) {
+          const L = 0.075 * (1 - 0.6 * (t - 0.45) / 0.55);
+          for (const sgn of [1, -1]) {
+            for (let q = 1; q <= 14; q++) {
+              const s = q / 14;
+              const wv = Math.sin(Math.PI * s) * 0.012;
+              for (const o of [-wv, 0, wv]) {
+                P(p[0] + side[0] * sgn * L * s + d[0] * L * 0.45 * s + up[0] * o,
+                  p[1] + side[1] * sgn * L * s + d[1] * L * 0.45 * s + up[1] * o,
+                  p[2] + side[2] * sgn * L * s + d[2] * L * 0.45 * s + up[2] * o,
+                  side[0] * sgn, 0.5, side[2] * sgn, FERN, 0.1 - 0.15 * s, true, born + 0.08);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // 6 ramos de eucalipto saindo da borda do papel, com folhinhas redondas
+    for (let k = 0; k < 6; k++) {
+      const a = ((k + 0.85) / 6) * 2 * Math.PI;
+      const c = Math.cos(a);
+      const s = Math.sin(a);
+      const base = [0.3 * c, 0.27, 0.3 * s];
+      const dir = norm([c, 0.05, s]);
+      const len = 0.42;
+      for (let j = 0; j < 60; j++) {
+        const t = j / 59;
+        const p = [base[0] + dir[0] * len * t, base[1] + dir[1] * len * t - 0.16 * t * t, base[2] + dir[2] * len * t];
+        const born = B.eucalyptus + t * 0.6 + k * 0.06;
+        P(p[0], p[1], p[2], c, 0.4, s, SAGE, -0.2, true, born);
+        if (j % 9 === 4) {
+          // folha redonda, alternando os lados
+          const sgn = (j / 9) % 2 < 1 ? 1 : -1;
+          const cxl = p[0] + -s * 0.045 * sgn;
+          const czl = p[2] + c * 0.045 * sgn;
+          const r = 0.034 * (1 - 0.35 * t);
+          for (let q = 0; q < 26; q++) {
+            const ang = (q / 26) * 2 * Math.PI;
+            for (const rr of [r, r * 0.6, r * 0.2]) {
+              P(cxl + -s * Math.cos(ang) * rr, p[1] + Math.sin(ang) * rr, czl + c * Math.cos(ang) * rr,
+                c, 0.6, s, SAGE, 0.08, true, born + 0.1);
+            }
+          }
+        }
+      }
+    }
+  }
 
   // 8 folhas
   for (let i = 0; i < 8; i++) {
@@ -362,12 +504,12 @@ function roseShade(dx, dy, rot, mirror) {
 
 // Margarida branca: a mesma flor de disco do original (pétalas em raio com
 // vãos entre elas), em branco com miolo dourado suave.
-function daisyShade(dx, dy, rot) {
+function daisyShade(dx, dy, rot, n = 13) {
   const s = Math.hypot(dx, dy);
   if (s > 1) return null;
   if (s < 0.3) return { b: 0.55 - 0.35 * dx - 0.35 * dy, center: true };
   const ph = Math.atan2(dy, dx);
-  const reach = 0.32 + 0.68 * Math.pow(Math.abs(Math.cos((13 * (ph + rot)) / 2)), 0.7);
+  const reach = 0.32 + 0.68 * Math.pow(Math.abs(Math.cos((n * (ph + rot)) / 2)), 0.7);
   if (s > reach) return s < 0.97 ? { b: 0, gap: true } : null;
   const edge = s > reach - 0.14 ? -0.22 : 0;
   return { b: 0.66 - 0.22 * dx - 0.28 * dy + 0.12 * s + edge };
@@ -432,7 +574,7 @@ export class BouquetScene {
     const cols = grid.cols;
     const rows = grid.rows;
     const viewRows = rows - 3;
-    const scale = Math.max(1, Math.min((viewRows - 2) / 1.5, (cols - 2) / 2.95));
+    const scale = Math.max(1, Math.min((viewRows - 2) / 1.62, (cols - 2) / 3.05));
     const sxs = scale * 2.0; // células têm o dobro de altura
     const cx = cols / 2;
     const cy = viewRows / 2 + 0.06 * scale + 1;
@@ -502,7 +644,7 @@ export class BouquetScene {
           const dx = (col + 0.5 - fx) / rx;
           const r =
             fl.kind === 'daisy'
-              ? daisyShade(dx, dy, fl.seed + ang * 0.7 + rot)
+              ? daisyShade(dx, dy, fl.seed + ang * 0.7 + rot, fl.petals)
               : fl.kind === 'tulip'
                 ? tulipShade(dx, dy)
                 : roseShade(dx, dy, rot, fl.idx % 2 === 1);

@@ -12,8 +12,10 @@ export const CONFIG = {
   message: 'for you ♥',
 
   // Buquê — composição das flores:
-  //   'colorido'           5 rosas brancas + tulipas rosa-chá e pêssego +
-  //                        margaridas lilás e amarela
+  //   'colorido'           5 rosas brancas + tulipas rosa e pêssego +
+  //                        margaridas lilás e amarela + um anel de flores
+  //                        menores (rosinhas, flores azuis, cosmos) +
+  //                        lavandas e ramos de eucalipto
   //   'rosas'              10 rosas brancas
   //   'rosas-margaridas'   7 rosas + 3 margaridas brancas de miolo dourado
   //   'rosas-tulipas'      7 rosas + 3 tulipas brancas
