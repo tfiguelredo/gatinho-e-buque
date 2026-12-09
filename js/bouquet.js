@@ -735,11 +735,9 @@ export class BouquetScene {
                 : roseShade(dx, dy, rot, fl.idx % 2 === 1);
           if (!r) continue;
           const s = Math.hypot(dx, dy);
-          if (r.gap) {
-            // vão: célula vazia, mas que ainda esconde o que está atrás
-            grid.plot(col, row, zt + 0.04 * (1 - s), ' ', '#000');
-            continue;
-          }
+          // vãos entre as pétalas: transparentes, para a flor não ganhar
+          // um contorno escuro por cima das vizinhas
+          if (r.gap) continue;
           let b = r.b + dim * 0.6;
           b = Math.min(0.999, Math.max(0, b));
           const seed = hash(fl.idx, col - ox, row - oy);
